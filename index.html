@@ -1,0 +1,3433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PT Trainer">
+<title>PT Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0F1117;
+    --surface: #181C26;
+    --surface2: #1E2333;
+    --border: rgba(255,255,255,0.08);
+    --green: #00E5A0;
+    --green-dim: rgba(0,229,160,0.12);
+    --red: #FF4D6D;
+    --red-dim: rgba(255,77,109,0.12);
+    --gold: #F0C060;
+    --gold-dim: rgba(240,192,96,0.12);
+    --text: #E8EAF0;
+    --text-dim: rgba(232,234,240,0.45);
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* ---- Layout ---- */
+  .app { max-width: 680px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+  /* ---- Header ---- */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    color: var(--green);
+    text-transform: uppercase;
+  }
+
+  .score-pill {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.35rem 0.85rem;
+    color: var(--text-dim);
+  }
+
+  .score-pill span { color: var(--text); font-weight: 500; }
+
+  /* ---- Direction toggle ---- */
+  .direction-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .dir-label {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    transition: color 0.2s;
+  }
+
+  .dir-label.active { color: var(--green); }
+
+  .toggle-track {
+    width: 48px;
+    height: 26px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--green);
+    transition: transform 0.25s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 0 8px rgba(0,229,160,0.4);
+  }
+
+  .toggle-track.flipped .toggle-thumb { transform: translateX(22px); }
+
+  /* ---- Filters ---- */
+  .filters {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    justify-content: center;
+  }
+
+  .filter-btn {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .filter-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+
+  .filter-btn.active {
+    background: var(--green-dim);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  /* ---- Card ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    margin-bottom: 1rem;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .card.revealed::before { opacity: 1; }
+
+  .card-category {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 1.25rem;
+  }
+
+  .card-word {
+    font-family: var(--mono);
+    font-size: clamp(1.6rem, 6vw, 2.4rem);
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+    transition: opacity 0.2s;
+  }
+
+  .card-lang {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 1.5rem;
+  }
+
+  .card-translation {
+    font-family: var(--mono);
+    font-size: clamp(1.1rem, 4vw, 1.6rem);
+    color: var(--text-dim);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+  }
+
+  .card-translation.visible {
+    opacity: 1;
+    transform: translateY(0);
+    color: var(--gold);
+  }
+
+  .card-translation-lang {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0;
+    transition: opacity 0.3s 0.1s;
+    margin-top: 0.35rem;
+  }
+
+  .card-translation-lang.visible { opacity: 0.6; }
+
+  .empty-state {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  /* ---- Buttons ---- */
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .btn {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .btn-primary {
+    background: var(--green);
+    color: #0F1117;
+    border-color: var(--green);
+    font-weight: 500;
+    grid-column: 1 / -1;
+  }
+
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-reveal {
+    background: var(--gold-dim);
+    color: var(--gold);
+    border-color: rgba(240,192,96,0.3);
+  }
+
+  .btn-reveal:hover { background: rgba(240,192,96,0.2); }
+
+  .btn-correct {
+    background: var(--green-dim);
+    color: var(--green);
+    border-color: rgba(0,229,160,0.3);
+  }
+
+  .btn-correct:hover { background: rgba(0,229,160,0.2); }
+  .btn-correct:disabled, .btn-reveal:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .btn-wrong {
+    background: var(--red-dim);
+    color: var(--red);
+    border-color: rgba(255,77,109,0.3);
+    grid-column: 1 / -1;
+  }
+
+  .btn-wrong:hover { background: rgba(255,77,109,0.2); }
+  .btn-wrong:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+
+  /* ---- Tabs ---- */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin: 2.5rem 0 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.65rem 1.25rem;
+    cursor: pointer;
+    color: var(--text-dim);
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    margin-bottom: -1px;
+    user-select: none;
+  }
+
+  .tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+  /* ---- Table ---- */
+  .table-controls {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 160px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.6rem 0.9rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .search-input::placeholder { color: var(--text-dim); }
+  .search-input:focus { border-color: var(--green); }
+
+  .btn-add {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    padding: 0.6rem 1rem;
+    background: var(--green-dim);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: var(--radius);
+    color: var(--green);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+
+  .btn-add:hover { background: rgba(0,229,160,0.2); }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+  }
+
+  thead th {
+    background: var(--surface2);
+    padding: 0.7rem 0.85rem;
+    text-align: left;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+
+  tbody td {
+    padding: 0.6rem 0.85rem;
+    color: var(--text);
+    vertical-align: middle;
+  }
+
+  .cell-input {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    width: 100%;
+    min-width: 80px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+
+  .cell-input:focus { background: var(--surface2); }
+
+  .cat-select {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 0.2rem 0.4rem;
+    border-radius: 4px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .cat-select:focus { border-color: var(--green); }
+
+  .cat-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    background: var(--surface2);
+    color: var(--text-dim);
+  }
+
+  .cat-badge.verb   { background: rgba(100,149,237,0.15); color: #6495ED; }
+  .cat-badge.adj    { background: rgba(240,192,96,0.15);  color: var(--gold); }
+  .cat-badge.noun   { background: rgba(0,229,160,0.15);   color: var(--green); }
+  .cat-badge.phrase { background: rgba(255,77,109,0.15);  color: var(--red); }
+
+  .btn-delete {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.15s, background 0.15s;
+    line-height: 1;
+  }
+
+  .btn-delete:hover { color: var(--red); background: var(--red-dim); }
+
+  .score-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .score-bar .s { color: var(--green); }
+  .score-bar .f { color: var(--red); }
+
+  /* ---- Stats panel ---- */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1rem;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: var(--mono);
+    font-size: 1.8rem;
+    font-weight: 500;
+    color: var(--green);
+    line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-num.red { color: var(--red); }
+  .stat-num.gold { color: var(--gold); }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .btn-reset {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.6rem 1.2rem;
+    background: var(--red-dim);
+    border: 1px solid rgba(255,77,109,0.3);
+    border-radius: var(--radius);
+    color: var(--red);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn-reset:hover { background: rgba(255,77,109,0.2); }
+
+  /* ---- Panels ---- */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ---- Pagination ---- */
+  .pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.85rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+
+  .page-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    padding: 0.35rem 0.75rem;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    transition: all 0.15s;
+  }
+
+  .page-btn:hover:not(:disabled) { border-color: var(--green); color: var(--green); }
+  .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  @media (max-width: 440px) {
+    .card { padding: 2rem 1.25rem; min-height: 190px; }
+    thead th:nth-child(5), tbody td:nth-child(5) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo">PT // Trainer</div>
+    <div class="score-pill" id="headerScore">Session: <span>0 / 0</span></div>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('trainer')">Trainer</div>
+    <div class="tab" onclick="switchTab('words')">Words</div>
+    <div class="tab" onclick="switchTab('stats')">Stats</div>
+  </div>
+
+  <!-- ===== TRAINER PANEL ===== -->
+  <div class="panel active" id="panel-trainer">
+
+    <div class="direction-row">
+      <span class="dir-label active" id="label-pt">PT</span>
+      <div class="toggle-track" id="dirToggle" onclick="toggleDirection()">
+        <div class="toggle-thumb"></div>
+      </div>
+      <span class="dir-label" id="label-en">EN</span>
+    </div>
+
+    <div class="filters" id="filterBtns">
+      <button class="filter-btn active" data-cat="all" onclick="setFilter(this)">All</button>
+      <button class="filter-btn" data-cat="verb" onclick="setFilter(this)">Verbs</button>
+      <button class="filter-btn" data-cat="adj" onclick="setFilter(this)">Adjectives</button>
+      <button class="filter-btn" data-cat="noun" onclick="setFilter(this)">Nouns</button>
+      <button class="filter-btn" data-cat="phrase" onclick="setFilter(this)">Phrases</button>
+    </div>
+
+    <div class="card" id="mainCard">
+      <div class="empty-state" id="emptyState" style="display:none">No words match this filter.<br>Add some in the Words tab.</div>
+      <div id="cardContent">
+        <div class="card-category" id="cardCat">—</div>
+        <div class="card-word" id="cardWord">—</div>
+        <div class="card-lang" id="cardLang">—</div>
+        <div class="card-translation" id="cardTrans">—</div>
+        <div class="card-translation-lang" id="cardTransLang">—</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="nextWord()">Next word</button>
+      <button class="btn btn-reveal" id="btnReveal" onclick="revealTranslation()" disabled>Show translation</button>
+      <button class="btn btn-correct" id="btnCorrect" onclick="markScore(true)" disabled>✓ Correct</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-wrong" id="btnWrong" onclick="markScore(false)" disabled>✗ Incorrect</button>
+    </div>
+
+  </div>
+
+  <!-- ===== WORDS PANEL ===== -->
+  <div class="panel" id="panel-words">
+    <div class="table-controls">
+      <input class="search-input" type="text" placeholder="Search words..." oninput="renderTable()" id="searchInput">
+      <button class="btn-add" onclick="addRow()">+ Add word</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Portuguese</th>
+            <th>English</th>
+            <th>Type</th>
+            <th>Score</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="wordTableBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <button class="page-btn" id="btnPrev" onclick="changePage(-1)" disabled>← Prev</button>
+      <span id="pageInfo">Page 1 of 1</span>
+      <button class="page-btn" id="btnNext" onclick="changePage(1)" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- ===== STATS PANEL ===== -->
+  <div class="panel" id="panel-stats">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num" id="statTotal">0</div><div class="stat-label">Total words</div></div>
+      <div class="stat-card"><div class="stat-num" id="statSeen">0</div><div class="stat-label">Practised</div></div>
+      <div class="stat-card"><div class="stat-num" id="statCorrect">0</div><div class="stat-label">Correct</div></div>
+      <div class="stat-card"><div class="stat-num red" id="statWrong">0</div><div class="stat-label">Incorrect</div></div>
+      <div class="stat-card"><div class="stat-num gold" id="statPct">—</div><div class="stat-label">Accuracy</div></div>
+      <div class="stat-card"><div class="stat-num gold" id="statSession">0</div><div class="stat-label">This session</div></div>
+    </div>
+    <button class="btn-reset" onclick="resetScores()">Reset all scores</button>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const CATS = ['verb','adj','noun','phrase'];
+
+const DEFAULT_WORDS = [
+  {
+    "pt": "fraco",
+    "en": "weak",
+    "cat": "adj",
+    "id": 1,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "cuidadoso",
+    "en": "careful",
+    "cat": "adj",
+    "id": 2,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "bagunçado",
+    "en": "messy",
+    "cat": "adj",
+    "id": 3,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "escondido",
+    "en": "hidden",
+    "cat": "adj",
+    "id": 4,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "perdido",
+    "en": "lost",
+    "cat": "adj",
+    "id": 5,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "gentil",
+    "en": "kind",
+    "cat": "adj",
+    "id": 6,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "chateado",
+    "en": "upset",
+    "cat": "adj",
+    "id": 7,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "longe",
+    "en": "far",
+    "cat": "adj",
+    "id": 8,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "perto",
+    "en": "close / nearby",
+    "cat": "adj",
+    "id": 9,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "longo",
+    "en": "long (abstract / duration)",
+    "cat": "adj",
+    "id": 10,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "comprido",
+    "en": "long (physical length)",
+    "cat": "adj",
+    "id": 11,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "curto",
+    "en": "short",
+    "cat": "adj",
+    "id": 12,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "chuvoso",
+    "en": "rainy",
+    "cat": "adj",
+    "id": 13,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "nublado",
+    "en": "cloudy",
+    "cat": "adj",
+    "id": 14,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "ventoso",
+    "en": "windy",
+    "cat": "adj",
+    "id": 15,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "ensolarado",
+    "en": "sunny",
+    "cat": "adj",
+    "id": 16,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "macio",
+    "en": "soft",
+    "cat": "adj",
+    "id": 17,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "áspero",
+    "en": "rough",
+    "cat": "adj",
+    "id": 18,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "duro",
+    "en": "tough / hard",
+    "cat": "adj",
+    "id": 19,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "peludo",
+    "en": "hairy",
+    "cat": "adj",
+    "id": 20,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "afiado",
+    "en": "sharp",
+    "cat": "adj",
+    "id": 21,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "pesado",
+    "en": "heavy",
+    "cat": "adj",
+    "id": 22,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "leve",
+    "en": "light (in weight)",
+    "cat": "adj",
+    "id": 23,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "aborrecido",
+    "en": "boring",
+    "cat": "adj",
+    "id": 24,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "útil",
+    "en": "helpful",
+    "cat": "adj",
+    "id": 25,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "sortudo",
+    "en": "lucky",
+    "cat": "adj",
+    "id": 26,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "azarado",
+    "en": "unlucky",
+    "cat": "adj",
+    "id": 27,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "fino",
+    "en": "thin",
+    "cat": "adj",
+    "id": 28,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "gordo",
+    "en": "fat",
+    "cat": "adj",
+    "id": 29,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "jovem",
+    "en": "young",
+    "cat": "adj",
+    "id": 30,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "velho",
+    "en": "old",
+    "cat": "adj",
+    "id": 31,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "sonolento",
+    "en": "sleepy",
+    "cat": "adj",
+    "id": 32,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "acordado",
+    "en": "awake",
+    "cat": "adj",
+    "id": 33,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "zangado",
+    "en": "angry",
+    "cat": "adj",
+    "id": 34,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "irritado",
+    "en": "annoyed",
+    "cat": "adj",
+    "id": 35,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "aconselhável",
+    "en": "advisable",
+    "cat": "adj",
+    "id": 36,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "raro",
+    "en": "rare",
+    "cat": "adj",
+    "id": 37,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "semelhante",
+    "en": "similar",
+    "cat": "adj",
+    "id": 38,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "castigado",
+    "en": "punished",
+    "cat": "adj",
+    "id": 39,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "envergonhado",
+    "en": "embarrassed",
+    "cat": "adj",
+    "id": 40,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "estupendo",
+    "en": "wonderful",
+    "cat": "adj",
+    "id": 41,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "carinhoso",
+    "en": "tender / affectionate",
+    "cat": "adj",
+    "id": 42,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "amargo",
+    "en": "bitter",
+    "cat": "adj",
+    "id": 43,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "afetuoso",
+    "en": "affectionate",
+    "cat": "adj",
+    "id": 44,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "largo",
+    "en": "wide",
+    "cat": "adj",
+    "id": 45,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "estreito",
+    "en": "narrow",
+    "cat": "adj",
+    "id": 46,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "viciado",
+    "en": "drug addict / addicted",
+    "cat": "adj",
+    "id": 47,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "adormecido",
+    "en": "asleep",
+    "cat": "adj",
+    "id": 48,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "engraçado",
+    "en": "funny",
+    "cat": "adj",
+    "id": 49,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "assustador",
+    "en": "scary",
+    "cat": "adj",
+    "id": 50,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "vazio",
+    "en": "empty",
+    "cat": "adj",
+    "id": 51,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "esfomeado",
+    "en": "hungry",
+    "cat": "adj",
+    "id": 52,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "atrasado",
+    "en": "late",
+    "cat": "adj",
+    "id": 53,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "preguiçoso",
+    "en": "lazy",
+    "cat": "adj",
+    "id": 54,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "inesquecível",
+    "en": "unforgettable",
+    "cat": "adj",
+    "id": 55,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "cercado",
+    "en": "surrounded",
+    "cat": "adj",
+    "id": 56,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "aleatório",
+    "en": "random",
+    "cat": "adj",
+    "id": 57,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "definitivamente",
+    "en": "definitely",
+    "cat": "adj",
+    "id": 58,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o calor",
+    "en": "heat",
+    "cat": "noun",
+    "id": 59,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o trânsito",
+    "en": "traffic",
+    "cat": "noun",
+    "id": 60,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a tempestade",
+    "en": "storm",
+    "cat": "noun",
+    "id": 61,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o aviso",
+    "en": "warning",
+    "cat": "noun",
+    "id": 62,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a ligação",
+    "en": "phone call",
+    "cat": "noun",
+    "id": 63,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o prazo",
+    "en": "deadline",
+    "cat": "noun",
+    "id": 64,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o sotão",
+    "en": "attic",
+    "cat": "noun",
+    "id": 65,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o tesouro",
+    "en": "treasure",
+    "cat": "noun",
+    "id": 66,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a colina",
+    "en": "hill",
+    "cat": "noun",
+    "id": 67,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a calçada",
+    "en": "sidewalk / pavement",
+    "cat": "noun",
+    "id": 68,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o céu",
+    "en": "sky",
+    "cat": "noun",
+    "id": 69,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o som",
+    "en": "sound",
+    "cat": "noun",
+    "id": 70,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "os passos",
+    "en": "footsteps",
+    "cat": "noun",
+    "id": 71,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o telhado",
+    "en": "rooftop",
+    "cat": "noun",
+    "id": 72,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o clima",
+    "en": "weather",
+    "cat": "noun",
+    "id": 73,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o barulho",
+    "en": "noise",
+    "cat": "noun",
+    "id": 74,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a floresta",
+    "en": "forest (large)",
+    "cat": "noun",
+    "id": 75,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o bosque",
+    "en": "forest / woods (smaller area)",
+    "cat": "noun",
+    "id": 76,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o banco",
+    "en": "bench / bank",
+    "cat": "noun",
+    "id": 77,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o pôr do sol",
+    "en": "sunset",
+    "cat": "noun",
+    "id": 78,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o nascer do sol",
+    "en": "sunrise",
+    "cat": "noun",
+    "id": 79,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a revista",
+    "en": "magazine",
+    "cat": "noun",
+    "id": 80,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o correio",
+    "en": "post office / mail",
+    "cat": "noun",
+    "id": 81,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a asneira",
+    "en": "curse word / rude remark",
+    "cat": "noun",
+    "id": 82,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o pontapé",
+    "en": "kick",
+    "cat": "noun",
+    "id": 83,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a ação",
+    "en": "action",
+    "cat": "noun",
+    "id": 84,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o trovão",
+    "en": "thunder",
+    "cat": "noun",
+    "id": 85,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o relâmpago",
+    "en": "lightning",
+    "cat": "noun",
+    "id": 86,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a merenda",
+    "en": "snack",
+    "cat": "noun",
+    "id": 87,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o esforço",
+    "en": "effort",
+    "cat": "noun",
+    "id": 88,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a inveja",
+    "en": "jealousy",
+    "cat": "noun",
+    "id": 89,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o povo",
+    "en": "the people / folk",
+    "cat": "noun",
+    "id": 90,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a noz",
+    "en": "walnut",
+    "cat": "noun",
+    "id": 91,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o móvel",
+    "en": "furniture / piece of furniture",
+    "cat": "noun",
+    "id": 92,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o aço",
+    "en": "steel",
+    "cat": "noun",
+    "id": 93,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o prego",
+    "en": "nail",
+    "cat": "noun",
+    "id": 94,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a intenção",
+    "en": "intention",
+    "cat": "noun",
+    "id": 95,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o comprimento",
+    "en": "length",
+    "cat": "noun",
+    "id": 96,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o cumprimento",
+    "en": "greeting",
+    "cat": "noun",
+    "id": 97,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o prefeito",
+    "en": "mayor",
+    "cat": "noun",
+    "id": 98,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a cara / o rosto",
+    "en": "face",
+    "cat": "noun",
+    "id": 99,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a vaidade",
+    "en": "vanity",
+    "cat": "noun",
+    "id": 100,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a previsão",
+    "en": "forecast",
+    "cat": "noun",
+    "id": 101,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o ataque",
+    "en": "attack",
+    "cat": "noun",
+    "id": 102,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o polegar",
+    "en": "thumb",
+    "cat": "noun",
+    "id": 103,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o peito",
+    "en": "chest",
+    "cat": "noun",
+    "id": 104,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o pescoço",
+    "en": "neck",
+    "cat": "noun",
+    "id": 105,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o ombro",
+    "en": "shoulder",
+    "cat": "noun",
+    "id": 106,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o braço",
+    "en": "arm",
+    "cat": "noun",
+    "id": 107,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "as unhas",
+    "en": "finger nails",
+    "cat": "noun",
+    "id": 108,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "as costas",
+    "en": "back (body)",
+    "cat": "noun",
+    "id": 109,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o salto",
+    "en": "heel / jump",
+    "cat": "noun",
+    "id": 110,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o joelho",
+    "en": "knee",
+    "cat": "noun",
+    "id": 111,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "as costelas",
+    "en": "ribs",
+    "cat": "noun",
+    "id": 112,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a orelha",
+    "en": "ear",
+    "cat": "noun",
+    "id": 113,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a bochecha",
+    "en": "cheek",
+    "cat": "noun",
+    "id": 114,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "os lábios",
+    "en": "lips",
+    "cat": "noun",
+    "id": 115,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o queixo",
+    "en": "chin",
+    "cat": "noun",
+    "id": 116,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a sobrancelha",
+    "en": "eyebrow",
+    "cat": "noun",
+    "id": 117,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o cabelo",
+    "en": "hair",
+    "cat": "noun",
+    "id": 118,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o cotovelo",
+    "en": "elbow",
+    "cat": "noun",
+    "id": 119,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o pulso",
+    "en": "wrist",
+    "cat": "noun",
+    "id": 120,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o dedo indicador",
+    "en": "index finger",
+    "cat": "noun",
+    "id": 121,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o dedo médio",
+    "en": "middle finger",
+    "cat": "noun",
+    "id": 122,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o dedo anelar",
+    "en": "ring finger",
+    "cat": "noun",
+    "id": 123,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o dedo mínimo",
+    "en": "little finger / pinky",
+    "cat": "noun",
+    "id": 124,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "as veias",
+    "en": "veins",
+    "cat": "noun",
+    "id": 125,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "os pulmões",
+    "en": "lungs",
+    "cat": "noun",
+    "id": 126,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "os rins",
+    "en": "kidneys",
+    "cat": "noun",
+    "id": 127,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o fígado",
+    "en": "liver",
+    "cat": "noun",
+    "id": 128,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o cérebro",
+    "en": "brain",
+    "cat": "noun",
+    "id": 129,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a língua",
+    "en": "tongue",
+    "cat": "noun",
+    "id": 130,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a garganta",
+    "en": "throat",
+    "cat": "noun",
+    "id": 131,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a pele",
+    "en": "skin",
+    "cat": "noun",
+    "id": 132,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a coluna",
+    "en": "spine",
+    "cat": "noun",
+    "id": 133,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o cheiro",
+    "en": "smell",
+    "cat": "noun",
+    "id": 134,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "as prateleiras",
+    "en": "shelves",
+    "cat": "noun",
+    "id": 135,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o ardor",
+    "en": "burning sensation",
+    "cat": "noun",
+    "id": 136,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "as tonturas",
+    "en": "dizziness",
+    "cat": "noun",
+    "id": 137,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o quarto",
+    "en": "room / bedroom",
+    "cat": "noun",
+    "id": 138,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a parede",
+    "en": "wall",
+    "cat": "noun",
+    "id": 139,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o teto",
+    "en": "ceiling",
+    "cat": "noun",
+    "id": 140,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a raiz",
+    "en": "root",
+    "cat": "noun",
+    "id": 141,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o ramo",
+    "en": "branch",
+    "cat": "noun",
+    "id": 142,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a folha",
+    "en": "leaf",
+    "cat": "noun",
+    "id": 143,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o meio",
+    "en": "middle",
+    "cat": "noun",
+    "id": 144,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o lado",
+    "en": "side",
+    "cat": "noun",
+    "id": 145,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a faca",
+    "en": "knife",
+    "cat": "noun",
+    "id": 146,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o garfo",
+    "en": "fork",
+    "cat": "noun",
+    "id": 147,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a caçarola",
+    "en": "cooking pot",
+    "cat": "noun",
+    "id": 148,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a colher",
+    "en": "spoon",
+    "cat": "noun",
+    "id": 149,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a cadeira",
+    "en": "chair",
+    "cat": "noun",
+    "id": 150,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a banca",
+    "en": "sink / counter",
+    "cat": "noun",
+    "id": 151,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o candeeiro",
+    "en": "lamp",
+    "cat": "noun",
+    "id": 152,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a caneta",
+    "en": "pen",
+    "cat": "noun",
+    "id": 153,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o lápis",
+    "en": "pencil",
+    "cat": "noun",
+    "id": 154,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o edifício",
+    "en": "building",
+    "cat": "noun",
+    "id": 155,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a aldeia",
+    "en": "village",
+    "cat": "noun",
+    "id": 156,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a loiça",
+    "en": "dishes / crockery",
+    "cat": "noun",
+    "id": 157,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o comboio",
+    "en": "train",
+    "cat": "noun",
+    "id": 158,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a cama",
+    "en": "bed",
+    "cat": "noun",
+    "id": 159,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o suor",
+    "en": "sweat",
+    "cat": "noun",
+    "id": 160,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o chão",
+    "en": "ground / floor",
+    "cat": "noun",
+    "id": 161,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o pó",
+    "en": "dust",
+    "cat": "noun",
+    "id": 162,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a pedra",
+    "en": "rock / stone",
+    "cat": "noun",
+    "id": 163,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a ovelha",
+    "en": "sheep",
+    "cat": "noun",
+    "id": 164,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a relva",
+    "en": "grass",
+    "cat": "noun",
+    "id": 165,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o anzol",
+    "en": "hook (fishing)",
+    "cat": "noun",
+    "id": 166,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o pincel",
+    "en": "paint brush",
+    "cat": "noun",
+    "id": 167,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o palpite",
+    "en": "hypothesis / hunch / guess",
+    "cat": "noun",
+    "id": 168,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o início",
+    "en": "beginning",
+    "cat": "noun",
+    "id": 169,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o tamanho",
+    "en": "size",
+    "cat": "noun",
+    "id": 170,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o sogro / a sogra",
+    "en": "father-in-law / mother-in-law",
+    "cat": "noun",
+    "id": 171,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o orçamento",
+    "en": "budget",
+    "cat": "noun",
+    "id": 172,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a frigideira",
+    "en": "pan / frying pan",
+    "cat": "noun",
+    "id": 173,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a estrada",
+    "en": "road",
+    "cat": "noun",
+    "id": 174,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o caminho",
+    "en": "the way / path",
+    "cat": "noun",
+    "id": 175,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a sujidade",
+    "en": "dirt / filth",
+    "cat": "noun",
+    "id": 176,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o forno",
+    "en": "oven",
+    "cat": "noun",
+    "id": 177,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a carteira",
+    "en": "wallet",
+    "cat": "noun",
+    "id": 178,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a almofada",
+    "en": "pillow / cushion",
+    "cat": "noun",
+    "id": 179,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "as escadas",
+    "en": "stairs",
+    "cat": "noun",
+    "id": 180,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a taça",
+    "en": "bowl / cup",
+    "cat": "noun",
+    "id": 181,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a caixa",
+    "en": "box",
+    "cat": "noun",
+    "id": 182,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a estufa",
+    "en": "stove / greenhouse",
+    "cat": "noun",
+    "id": 183,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a tribo",
+    "en": "tribe",
+    "cat": "noun",
+    "id": 184,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o assunto",
+    "en": "subject / matter",
+    "cat": "noun",
+    "id": 185,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a pancadinha",
+    "en": "pat / light tap",
+    "cat": "noun",
+    "id": 186,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o bocado",
+    "en": "bit / piece",
+    "cat": "noun",
+    "id": 187,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o desenvolvimento",
+    "en": "development",
+    "cat": "noun",
+    "id": 188,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a taxa de juro",
+    "en": "interest rate",
+    "cat": "noun",
+    "id": 189,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o lucro",
+    "en": "profit",
+    "cat": "noun",
+    "id": 190,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o porão",
+    "en": "basement",
+    "cat": "noun",
+    "id": 191,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o prédio",
+    "en": "apartment building",
+    "cat": "noun",
+    "id": 192,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o parente",
+    "en": "relative / family member",
+    "cat": "noun",
+    "id": 193,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a rachadura",
+    "en": "crack (in wall etc.)",
+    "cat": "noun",
+    "id": 194,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a formação",
+    "en": "training / formation",
+    "cat": "noun",
+    "id": 195,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "a rapariga",
+    "en": "girl (European PT; avoid in BR Portuguese)",
+    "cat": "noun",
+    "id": 196,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "todos os outros",
+    "en": "everyone else",
+    "cat": "noun",
+    "id": 197,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o convidado",
+    "en": "guest",
+    "cat": "noun",
+    "id": 198,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o empregado",
+    "en": "waiter / employee",
+    "cat": "noun",
+    "id": 199,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "o balde",
+    "en": "bucket",
+    "cat": "noun",
+    "id": 200,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "esquecer",
+    "en": "to forget",
+    "cat": "verb",
+    "id": 201,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "comemorar",
+    "en": "to celebrate",
+    "cat": "verb",
+    "id": 202,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "juntar-se",
+    "en": "to join",
+    "cat": "verb",
+    "id": 203,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "despedir-se",
+    "en": "to say goodbye",
+    "cat": "verb",
+    "id": 204,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "apreciar",
+    "en": "to enjoy / appreciate",
+    "cat": "verb",
+    "id": 205,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "aproveitar",
+    "en": "to enjoy / make the most of",
+    "cat": "verb",
+    "id": 206,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "desfrutar",
+    "en": "to enjoy / savour",
+    "cat": "verb",
+    "id": 207,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "machucar",
+    "en": "to hurt (physically)",
+    "cat": "verb",
+    "id": 208,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "deixar",
+    "en": "to let / to leave / to stop doing",
+    "cat": "verb",
+    "id": 209,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "procurar",
+    "en": "to search / to look for",
+    "cat": "verb",
+    "id": 210,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "encher",
+    "en": "to fill",
+    "cat": "verb",
+    "id": 211,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "mostrar",
+    "en": "to show",
+    "cat": "verb",
+    "id": 212,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "recusar",
+    "en": "to refuse",
+    "cat": "verb",
+    "id": 213,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "entregar",
+    "en": "to deliver / to hand over",
+    "cat": "verb",
+    "id": 214,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "conservar",
+    "en": "to fix / to preserve",
+    "cat": "verb",
+    "id": 215,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "inspirar",
+    "en": "to breathe in / to inspire",
+    "cat": "verb",
+    "id": 216,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "expirar",
+    "en": "to breathe out / to expire",
+    "cat": "verb",
+    "id": 217,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "candidatar",
+    "en": "to apply (for a job/position)",
+    "cat": "verb",
+    "id": 218,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "aquecer",
+    "en": "to heat up / to warm",
+    "cat": "verb",
+    "id": 219,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "gritar",
+    "en": "to shout",
+    "cat": "verb",
+    "id": 220,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "aproximar-se",
+    "en": "to approach",
+    "cat": "verb",
+    "id": 221,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "queixar",
+    "en": "to complain",
+    "cat": "verb",
+    "id": 222,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "tratar",
+    "en": "to treat",
+    "cat": "verb",
+    "id": 223,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "chumbar",
+    "en": "to fail (exam/test)",
+    "cat": "verb",
+    "id": 224,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "enganar",
+    "en": "to cheat / to deceive",
+    "cat": "verb",
+    "id": 225,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "mandar",
+    "en": "to send",
+    "cat": "verb",
+    "id": 226,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "lamentar",
+    "en": "to feel sorry / to regret",
+    "cat": "verb",
+    "id": 227,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "cozer",
+    "en": "to bake / to boil / to cook",
+    "cat": "verb",
+    "id": 228,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "coser",
+    "en": "to sew",
+    "cat": "verb",
+    "id": 229,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "cheirar",
+    "en": "to smell",
+    "cat": "verb",
+    "id": 230,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "sorrir",
+    "en": "to smile",
+    "cat": "verb",
+    "id": 231,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "acontecer",
+    "en": "to happen",
+    "cat": "verb",
+    "id": 232,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "levantar",
+    "en": "to get up / to lift",
+    "cat": "verb",
+    "id": 233,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "cobrir",
+    "en": "to cover",
+    "cat": "verb",
+    "id": 234,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "apagar",
+    "en": "to switch off / to delete / to erase",
+    "cat": "verb",
+    "id": 235,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "despachar",
+    "en": "to hurry / to dispatch",
+    "cat": "verb",
+    "id": 236,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "guiar",
+    "en": "to guide / to drive",
+    "cat": "verb",
+    "id": 237,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "esticar",
+    "en": "to stretch",
+    "cat": "verb",
+    "id": 238,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "evitar",
+    "en": "to avoid",
+    "cat": "verb",
+    "id": 239,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "construir",
+    "en": "to build / to construct",
+    "cat": "verb",
+    "id": 240,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "vir",
+    "en": "to come",
+    "cat": "verb",
+    "id": 241,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "sair",
+    "en": "to go out / to leave",
+    "cat": "verb",
+    "id": 242,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "subir",
+    "en": "to go up / to climb",
+    "cat": "verb",
+    "id": 243,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "descer",
+    "en": "to go down / to descend",
+    "cat": "verb",
+    "id": 244,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "escalar",
+    "en": "to climb (a mountain/wall)",
+    "cat": "verb",
+    "id": 245,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "discordar",
+    "en": "to disagree",
+    "cat": "verb",
+    "id": 246,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "concordar",
+    "en": "to agree",
+    "cat": "verb",
+    "id": 247,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "rir",
+    "en": "to laugh",
+    "cat": "verb",
+    "id": 248,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "refletir",
+    "en": "to reflect / to think over",
+    "cat": "verb",
+    "id": 249,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "andar",
+    "en": "to walk / to go",
+    "cat": "verb",
+    "id": 250,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "correr",
+    "en": "to run",
+    "cat": "verb",
+    "id": 251,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "cavalgar",
+    "en": "to ride (a horse)",
+    "cat": "verb",
+    "id": 252,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "pular",
+    "en": "to jump",
+    "cat": "verb",
+    "id": 253,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "descontrair",
+    "en": "to relax",
+    "cat": "verb",
+    "id": 254,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "perceber",
+    "en": "to understand / to perceive",
+    "cat": "verb",
+    "id": 255,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "permanecer",
+    "en": "to remain / to stay",
+    "cat": "verb",
+    "id": 256,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "acreditar",
+    "en": "to believe",
+    "cat": "verb",
+    "id": 257,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "brincar",
+    "en": "to play (children)",
+    "cat": "verb",
+    "id": 258,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "desistir",
+    "en": "to give up",
+    "cat": "verb",
+    "id": 259,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "cometer",
+    "en": "to commit (an act)",
+    "cat": "verb",
+    "id": 260,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "chutar",
+    "en": "to kick",
+    "cat": "verb",
+    "id": 261,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "envergonhar",
+    "en": "to embarrass",
+    "cat": "verb",
+    "id": 262,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "fingir",
+    "en": "to pretend",
+    "cat": "verb",
+    "id": 263,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "encaixar",
+    "en": "to fit / to slot in",
+    "cat": "verb",
+    "id": 264,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "pendurar",
+    "en": "to hang",
+    "cat": "verb",
+    "id": 265,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "despedir",
+    "en": "to fire / to dismiss (someone)",
+    "cat": "verb",
+    "id": 266,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "virar",
+    "en": "to turn",
+    "cat": "verb",
+    "id": 267,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "apanhar",
+    "en": "to take / to catch / to pick up",
+    "cat": "verb",
+    "id": 268,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "adiantar",
+    "en": "to advance / to be of use",
+    "cat": "verb",
+    "id": 269,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "sossegar",
+    "en": "to calm down",
+    "cat": "verb",
+    "id": 270,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "magoar",
+    "en": "to hurt (emotionally)",
+    "cat": "verb",
+    "id": 271,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "prestar",
+    "en": "to provide / to render (a service)",
+    "cat": "verb",
+    "id": 272,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "reformar",
+    "en": "to renovate / to reform",
+    "cat": "verb",
+    "id": 273,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "fazer caso do",
+    "en": "to take notice of",
+    "cat": "verb",
+    "id": 274,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "faz todo o sentido",
+    "en": "perfect sense / makes total sense",
+    "cat": "phrase",
+    "id": 275,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "ontem à noite",
+    "en": "last night",
+    "cat": "phrase",
+    "id": 276,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "calado!",
+    "en": "quiet! / shut up!",
+    "cat": "phrase",
+    "id": 277,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "logo",
+    "en": "right away / soon",
+    "cat": "phrase",
+    "id": 278,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "vá lá!",
+    "en": "please! (informal) / come on!",
+    "cat": "phrase",
+    "id": 279,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "diga lá!",
+    "en": "please tell me! / go on then!",
+    "cat": "phrase",
+    "id": 280,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "lentamente",
+    "en": "slowly",
+    "cat": "phrase",
+    "id": 281,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "ruidosamente",
+    "en": "loudly",
+    "cat": "phrase",
+    "id": 282,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "ligeiramente",
+    "en": "slightly",
+    "cat": "phrase",
+    "id": 283,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "embora",
+    "en": "even though / although",
+    "cat": "phrase",
+    "id": 284,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "se calhar",
+    "en": "maybe / perhaps",
+    "cat": "phrase",
+    "id": 285,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "um bocadinho",
+    "en": "a little bit",
+    "cat": "phrase",
+    "id": 286,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "na altura",
+    "en": "at the time",
+    "cat": "phrase",
+    "id": 287,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "no fundo",
+    "en": "deep down",
+    "cat": "phrase",
+    "id": 288,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "no fim de contas",
+    "en": "in the end / after all",
+    "cat": "phrase",
+    "id": 289,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "para cima",
+    "en": "up / upwards",
+    "cat": "phrase",
+    "id": 290,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "para baixo",
+    "en": "down / downwards",
+    "cat": "phrase",
+    "id": 291,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "salvo erro",
+    "en": "if I'm not mistaken",
+    "cat": "phrase",
+    "id": 292,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "mas enfim",
+    "en": "but anyway / but still",
+    "cat": "phrase",
+    "id": 293,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "posto em causa",
+    "en": "called into question",
+    "cat": "phrase",
+    "id": 294,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "das duas uma",
+    "en": "one or the other / it's one or the other",
+    "cat": "phrase",
+    "id": 295,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "por mais que",
+    "en": "however much / no matter how much",
+    "cat": "phrase",
+    "id": 296,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "quer seja",
+    "en": "whether it be…",
+    "cat": "phrase",
+    "id": 297,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "despacha-te!",
+    "en": "hurry up!",
+    "cat": "phrase",
+    "id": 298,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Me ajuda a te ajudar.",
+    "en": "Help me help you.",
+    "cat": "phrase",
+    "id": 299,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Tá no inferno, abraça o capeta.",
+    "en": "When in hell, hug the devil.",
+    "cat": "phrase",
+    "id": 300,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Uma coisa é uma coisa, a outra coisa é outra coisa.",
+    "en": "One thing is one thing, the other thing is another.",
+    "cat": "phrase",
+    "id": 301,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Alguma coisa errada não está certa.",
+    "en": "Something wrong is not right.",
+    "cat": "phrase",
+    "id": 302,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Pior que tá, não fica.",
+    "en": "It cannot get worse than this.",
+    "cat": "phrase",
+    "id": 303,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Dois pesos, duas medidas.",
+    "en": "Two weights, two measures. (Double standards.)",
+    "cat": "phrase",
+    "id": 304,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Estar com boa cara.",
+    "en": "To look good / to seem fine.",
+    "cat": "phrase",
+    "id": 305,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Dar com a língua nos dentes.",
+    "en": "To let the cat out of the bag / to babble.",
+    "cat": "phrase",
+    "id": 306,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Tem o coração ao pé da boca.",
+    "en": "To wear your heart on your sleeve.",
+    "cat": "phrase",
+    "id": 307,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Estar com cara de caso.",
+    "en": "To look suspicious.",
+    "cat": "phrase",
+    "id": 308,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Com os cabelos em pé.",
+    "en": "To be scared / hair standing on end.",
+    "cat": "phrase",
+    "id": 309,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Até aos cabelos.",
+    "en": "Fed up / up to here with it.",
+    "cat": "phrase",
+    "id": 310,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Tem papas na língua.",
+    "en": "To be unfiltered / to speak one's mind bluntly.",
+    "cat": "phrase",
+    "id": 311,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Custar os olhos da cara.",
+    "en": "To cost an arm and a leg. (Lit: to cost the eyes of the face)",
+    "cat": "phrase",
+    "id": 312,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Para inglês ver.",
+    "en": "Just for show. (Lit: for English eyes to see)",
+    "cat": "phrase",
+    "id": 313,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "Chutar o balde.",
+    "en": "To give up and walk away. (Lit: to kick the bucket)",
+    "cat": "phrase",
+    "id": 314,
+    "correct": 0,
+    "wrong": 0
+  },
+  {
+    "pt": "A ficha caiu.",
+    "en": "The penny dropped / it finally clicked.",
+    "cat": "phrase",
+    "id": 315,
+    "correct": 0,
+    "wrong": 0
+  }
+];
+
+function loadWords() {
+  try {
+    const saved = localStorage.getItem('pt_words');
+    return saved ? JSON.parse(saved) : DEFAULT_WORDS.map(w => ({...w}));
+  } catch { return DEFAULT_WORDS.map(w => ({...w})); }
+}
+
+function saveWords() {
+  try { localStorage.setItem('pt_words', JSON.stringify(words)); } catch {}
+}
+
+let words = loadWords();
+let nextId = Math.max(...words.map(w => w.id), 0) + 1;
+
+// ============================================================
+// STATE
+// ============================================================
+let dirPT = true;       // true = show PT, reveal EN
+let activeFilter = 'all';
+let currentWord = null;
+let revealed = false;
+let sessionCorrect = 0;
+let sessionTotal = 0;
+let currentPage = 1;
+const PAGE_SIZE = 15;
+
+// ============================================================
+// TRAINER
+// ============================================================
+function filteredWords() {
+  return words.filter(w => activeFilter === 'all' || w.cat === activeFilter);
+}
+
+function nextWord() {
+  const pool = filteredWords();
+  const card = document.getElementById('mainCard');
+  const empty = document.getElementById('emptyState');
+  const content = document.getElementById('cardContent');
+
+  if (pool.length === 0) {
+    empty.style.display = 'block';
+    content.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  content.style.display = 'block';
+
+  // Weighted random: words with fewer attempts come up more
+  const weighted = [];
+  pool.forEach(w => {
+    const seen = w.correct + w.wrong;
+    const weight = seen === 0 ? 4 : Math.max(1, 4 - Math.floor(seen / 2));
+    for (let i = 0; i < weight; i++) weighted.push(w);
+  });
+
+  currentWord = weighted[Math.floor(Math.random() * weighted.length)];
+  revealed = false;
+
+  const showWord = dirPT ? currentWord.pt : currentWord.en;
+  const showLang = dirPT ? 'Portuguese' : 'English';
+
+  document.getElementById('cardCat').textContent = catLabel(currentWord.cat);
+  document.getElementById('cardWord').textContent = showWord;
+  document.getElementById('cardLang').textContent = showLang;
+  document.getElementById('cardTrans').textContent = dirPT ? currentWord.en : currentWord.pt;
+  document.getElementById('cardTransLang').textContent = dirPT ? 'English' : 'Portuguese';
+
+  document.getElementById('cardTrans').classList.remove('visible');
+  document.getElementById('cardTransLang').classList.remove('visible');
+  card.classList.remove('revealed');
+
+  document.getElementById('btnReveal').disabled = false;
+  document.getElementById('btnCorrect').disabled = true;
+  document.getElementById('btnWrong').disabled = true;
+}
+
+function revealTranslation() {
+  if (!currentWord) return;
+  revealed = true;
+  document.getElementById('cardTrans').classList.add('visible');
+  document.getElementById('cardTransLang').classList.add('visible');
+  document.getElementById('mainCard').classList.add('revealed');
+  document.getElementById('btnReveal').disabled = true;
+  document.getElementById('btnCorrect').disabled = false;
+  document.getElementById('btnWrong').disabled = false;
+}
+
+function markScore(correct) {
+  if (!currentWord || !revealed) return;
+  const w = words.find(x => x.id === currentWord.id);
+  if (correct) { w.correct++; sessionCorrect++; } else { w.wrong++; }
+  sessionTotal++;
+  saveWords();
+  updateHeaderScore();
+  nextWord();
+}
+
+function toggleDirection() {
+  dirPT = !dirPT;
+  document.getElementById('dirToggle').classList.toggle('flipped', !dirPT);
+  document.getElementById('label-pt').classList.toggle('active', dirPT);
+  document.getElementById('label-en').classList.toggle('active', !dirPT);
+  if (currentWord) nextWord();
+}
+
+function setFilter(btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeFilter = btn.dataset.cat;
+  nextWord();
+}
+
+function updateHeaderScore() {
+  const pct = sessionTotal > 0 ? Math.round(sessionCorrect / sessionTotal * 100) : 0;
+  document.getElementById('headerScore').innerHTML =
+    `Session: <span>${sessionCorrect}/${sessionTotal} (${pct}%)</span>`;
+}
+
+function catLabel(cat) {
+  return { verb: 'Verb', adj: 'Adjective', noun: 'Noun', phrase: 'Phrase' }[cat] || cat;
+}
+
+// ============================================================
+// WORD TABLE
+// ============================================================
+function renderTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = words.filter(w =>
+    w.pt.toLowerCase().includes(q) || w.en.toLowerCase().includes(q)
+  );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  const page = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const tbody = document.getElementById('wordTableBody');
+  tbody.innerHTML = '';
+
+  page.forEach(w => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="cell-input" value="${esc(w.pt)}" onchange="updateWord(${w.id},'pt',this.value)"></td>
+      <td><input class="cell-input" value="${esc(w.en)}" onchange="updateWord(${w.id},'en',this.value)"></td>
+      <td>
+        <select class="cat-select" onchange="updateWord(${w.id},'cat',this.value)">
+          ${CATS.map(c => `<option value="${c}" ${w.cat===c?'selected':''}>${catLabel(c)}</option>`).join('')}
+        </select>
+      </td>
+      <td><div class="score-bar"><span class="s">✓${w.correct}</span>&nbsp;<span class="f">✗${w.wrong}</span></div></td>
+      <td><button class="btn-delete" onclick="deleteRow(${w.id})">×</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+  document.getElementById('btnPrev').disabled = currentPage <= 1;
+  document.getElementById('btnNext').disabled = currentPage >= totalPages;
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+function updateWord(id, field, value) {
+  const w = words.find(x => x.id === id);
+  if (w) { w[field] = value.trim(); saveWords(); }
+}
+
+function addRow() {
+  words.unshift({ id: nextId++, pt: '', en: '', cat: 'noun', correct: 0, wrong: 0 });
+  saveWords();
+  currentPage = 1;
+  renderTable();
+  // Focus first input
+  setTimeout(() => {
+    const first = document.querySelector('#wordTableBody tr:first-child .cell-input');
+    if (first) first.focus();
+  }, 50);
+}
+
+function deleteRow(id) {
+  words = words.filter(w => w.id !== id);
+  saveWords();
+  renderTable();
+}
+
+function changePage(dir) {
+  currentPage += dir;
+  renderTable();
+}
+
+// ============================================================
+// STATS
+// ============================================================
+function renderStats() {
+  const totalCorrect = words.reduce((s,w) => s + w.correct, 0);
+  const totalWrong   = words.reduce((s,w) => s + w.wrong, 0);
+  const seen         = words.filter(w => w.correct + w.wrong > 0).length;
+  const total        = totalCorrect + totalWrong;
+  const pct          = total > 0 ? Math.round(totalCorrect / total * 100) + '%' : '—';
+
+  document.getElementById('statTotal').textContent   = words.length;
+  document.getElementById('statSeen').textContent    = seen;
+  document.getElementById('statCorrect').textContent = totalCorrect;
+  document.getElementById('statWrong').textContent   = totalWrong;
+  document.getElementById('statPct').textContent     = pct;
+  document.getElementById('statSession').textContent = sessionTotal;
+}
+
+function resetScores() {
+  if (!confirm('Reset all scores? This cannot be undone.')) return;
+  words.forEach(w => { w.correct = 0; w.wrong = 0; });
+  sessionCorrect = 0; sessionTotal = 0;
+  saveWords();
+  updateHeaderScore();
+  renderStats();
+  renderTable();
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['trainer','words','stats'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (name === 'words') renderTable();
+  if (name === 'stats') renderStats();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+nextWord();
+</script>
+</body>
+</html>
